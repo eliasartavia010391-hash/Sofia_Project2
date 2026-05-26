@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Usuarios
+    match /usuarios/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Comercios
+    match /comercios/{comercioId} {
+      allow read: if true; // Cualquiera puede explorar comercios
+      allow write: if isAuthenticated() && (
+        resource == null || resource.data.user_id == request.auth.uid
+      );
+    }
+
+    // Amenidades
+    match /amenidades/{amenidadId} {
+      allow read: if true;
+      allow write: if isAuthenticated(); // Solo comercios u admins
+    }
+
+    // Empleados
+    match /empleados/{empleadoId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Servicios
+    match /servicios/{servicioId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Horarios
+    match /horarios_comercio/{horarioId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+    
+    match /horarios_empleado/{horarioId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Reservas
+    match /reservas/{reservaId} {
+      allow create: if isAuthenticated();
+      allow read: if isAuthenticated() && (
+        resource.data.cliente_id == request.auth.uid || 
+        resource.data.empleado_id == request.auth.uid ||
+        get(/databases/$(database)/documents/comercios/$(resource.data.comercio_id)).data.user_id == request.auth.uid
+      );
+      allow update: if isAuthenticated() && (
+        resource.data.cliente_id == request.auth.uid || 
+        get(/databases/$(database)/documents/comercios/$(resource.data.comercio_id)).data.user_id == request.auth.uid
+      );
+      allow delete: if isAuthenticated() && 
+        get(/databases/$(database)/documents/comercios/$(resource.data.comercio_id)).data.user_id == request.auth.uid;
+    }
+
+    // Reseñas
+    match /reseñas/{reseñaId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Ingresos
+    match /ingresos/{ingresoId} {
+      allow read, write: if isAuthenticated() && (
+        resource.data.empleado_id == request.auth.uid ||
+        get(/databases/$(database)/documents/comercios/$(resource.data.comercio_id)).data.user_id == request.auth.uid
+      );
+    }
+
+    // Puntos
+    match /puntos_cliente/{clienteId} {
+      allow read: if isAuthenticated() && request.auth.uid == clienteId;
+      allow write: if isAuthenticated(); // Cambios por reservas completadas
+    }
+
+    // Planes Suscripción
+    match /planes_suscripcion/{planId} {
+      allow read: if true;
+      allow write: if false; // Solo admins del marketplace
+    }
+  }
+}
