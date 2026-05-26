@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             id: firebaseUser.uid,
             name: data.nombre || 'Usuario',
             email: firebaseUser.email || '',
-            role: data.rol_global || 'cliente',
+            role: (data.rol_global ? data.rol_global.toUpperCase() : 'CLIENTE') as Role,
           });
         } else {
           // If not in firestore, create standard client record
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             id: firebaseUser.uid,
             name: firebaseUser.displayName || 'Nuevo Usuario',
             email: firebaseUser.email || '',
-            role: 'cliente',
+            role: 'CLIENTE',
           });
         }
       } else {
